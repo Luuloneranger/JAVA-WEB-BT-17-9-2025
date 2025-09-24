@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Demo GraphQL với Spring Boot</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    button { margin: 10px 0; padding: 6px 12px; cursor: pointer; }
+    table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    th { background: #f2f2f2; }
+  </style>
+</head>
+<body>
+
+  <h1>Danh sách Products (tăng dần theo price)</h1>
+  <button id="btnLoad">Load Products</button>
+  
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Tiêu đề</th>
+        <th>Giá</th>
+      </tr>
+    </thead>
+    <tbody id="productTable"></tbody>
+  </table>
+
+  <h2>Lấy Products theo Category</h2>
+  <input type="number" id="categoryId" placeholder="Nhập Category ID">
+  <button id="btnCategory">Load by Category</button>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Tiêu đề</th>
+        <th>Giá</th>
+      </tr>
+    </thead>
+    <tbody id="categoryTable"></tbody>
+  </table>
+
+<script>
+  // Hàm gọi GraphQL endpoint
+  function callGraphQL(query, variables = {}) {
+    return fetch("/graphql", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, variables })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.errors) {
+        console.error("GraphQL Error:", data.errors);
+        alert("Có lỗi xảy ra, xem console!");
+        return null;
+      }
+      return data.data;
+    });
+  }
+
+  // Load product tăng dần theo price
+  document.getElementById("btnLoad").addEventListener("click", () => {
+    const query = `
+      query {
+        productsSortedByPrice {
+          id
+          title
+          price
+        }
+      }`;
+    callGraphQL(query).then(data => {
+      if (!data) return;
+      const tbody = document.getElementById("productTable");
+      tbody.innerHTML = "";
+      data.productsSortedByPrice.forEach(p => {
+        const row = `<tr><td>${p.id}</td><td>${p.title}</td><td>${p.price}</td></tr>`;
+        tbody.innerHTML += row;
+      });
+    });
+  });
+
+  // Load product theo Category
+  document.getElementById("btnCategory").addEventListener("click", () => {
+    const cid = document.getElementById("categoryId").value;
+    if (!cid) { alert("Nhập categoryId!"); return; }
+
+    const query = `
+      query($cid: ID!) {
+        productsByCategory(categoryId: $cid) {
+          id
+          title
+          price
+        }
+      }`;
+
+    callGraphQL(query, { cid: parseInt(cid) }).then(data => {
+      if (!data) return;
+      const tbody = document.getElementById("categoryTable");
+      tbody.innerHTML = "";
+      data.productsByCategory.forEach(p => {
+        const row = `<tr><td>${p.id}</td><td>${p.title}</td><td>${p.price}</td></tr>`;
+        tbody.innerHTML += row;
+      });
+    });
+  });
+</script>
+
+</body>
+</html>
